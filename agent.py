@@ -3,11 +3,14 @@
 import os
 import re
 from smolagents import CodeAgent, OpenAIModel
-
+from tools import visit_webpage, web_search, wikipedia_page
 
 
 INSTRUCTIONS = """
 You answer factual questions that are graded by exact text match.
+For facts, find a source and read it. Never type data from memory.
+Print tool results so that you can read them.
+If a tool returns an ERROR, try another page or other words.
 
 What you pass to final_answer:
 - Only the answer: no explanation, no full sentence, no final period.
@@ -37,6 +40,14 @@ class GaiaAgent:
         )
 
     def __call__(self,question: str) -> str:
-        agent = CodeAgent(tools=[], model=self.model, max_steps=10, instructions=INSTRUCTIONS)
-        return str(agent.run(question))
+        agent = CodeAgent(
+            tools=[web_search, visit_webpage, wikipedia_page], 
+            model=self.model, 
+            max_steps=12, 
+            instructions=INSTRUCTIONS,
+            additional_authorized_imports=["pandas"],
+            code_block_tags="markdown"
+        )
+        agent.prompt_templates["final_answer"]["post_messages"] += "\n" + INSTRUCTIONS
+        return clean_answer(agent.run(question))
     
