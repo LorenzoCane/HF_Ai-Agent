@@ -1,10 +1,12 @@
 # try_one.py
 
 import sys
-import requests
+
+import course_api
 from agent import GaiaAgent
 
-questions = requests.get("https://agents-course-unit4-scoring.hf.space/questions", timeout=30).json()
-q = questions[int(sys.argv[1])]["question"]
-print("QUESTION:", q)
-print("ANSWER:", GaiaAgent()(q))
+q = course_api.get_questions()[int(sys.argv[1])]
+path = course_api.get_attachment(q)
+print("QUESTION:", q["question"])
+print("FILE:", path)
+print("ANSWER:", GaiaAgent()(q["question"], path))
