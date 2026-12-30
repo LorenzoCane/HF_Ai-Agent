@@ -18,11 +18,16 @@ from smolagents import tool
 HEADERS = {"User-Agent": "gaia-course-agent/1.0 (https://huggingface.co/spaces/LorenzoCane/AI_Agent_Course_Final_Assignment)"}
 WIKI_API = "https://en.wikipedia.org/w/api.php"
 PAGE_SIZE = 20000
+# Pages that publish the benchmark or solutions to this course: reading them would be cheating.
+LEAK = re.compile(r"GAIA[\W_]{0,3}(\w+[\W_]+){0,3}([Bb]enchmark|[Aa]gent|[Vv]alidation|[Ll]evel)|[Aa]gents?[ _-][Cc]ourse")
 
 
 #=============================================================
 # FUNCTIONS
 #=============================================================
+
+def is_leak(url: str, text: str) -> bool:
+    return "huggingface.co" in url or bool(LEAK.search(url + " " + text))
 
 def to_text(html: str, links: bool = True) -> str:
     """Convert HTML to text, without menus, scripts, images and reference marks."""
@@ -91,13 +96,13 @@ def web_text(url: str) -> str:
     r.raise_for_status()
     return to_text(r.text)
 
-
 #=============================================================
 # TOOLS
 #=============================================================
 
 
 #Try to avoid solution with this little filters
+
 
 @tool
 def web_search(query: str) -> str:
@@ -115,8 +120,7 @@ def web_search(query: str) -> str:
             time.sleep(3 * (attempt + 1))
     else:
         return f"ERROR: {error} The search engine may be busy. Try other words, or open a page directly."
-    # Many published course solutions contain the answers: skip them.
-    hits = [h for h in hits if "huggingface.co" not in h["href"]]
+    hits = [h for h in hits if not is_leak(h["href"], h["title"] + " " + h["body"])]
     return "\n\n".join(f"{h['title']}\n{h['href']}\n{h['body'][:500]}" for h in hits) or "No results. Try other words."
 
 
@@ -130,7 +134,10 @@ def visit_webpage(url: str, find: str = "", page: int = 1) -> str:
         page: Page of the text to read, when it is long and find is empty.
     """
     try:
-        return passages(web_text(url), find, page)
+        text = web_text(url)
+        if is_leak(url, text):
+            return "ERROR: this page publishes the benchmark, so it is blocked. Work it out from other sources."
+        return passages(text, find, page)
     except Exception as e:
         return f"ERROR: {type(e).__name__}: {e}. Try another page."
 

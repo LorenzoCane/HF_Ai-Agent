@@ -1,5 +1,6 @@
 """Client for the course scoring API, plus attachment download."""
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -19,27 +20,26 @@ def get_questions() -> list[dict]:
 def get_attachment(task: dict) -> str | None:
     """Return a local path to the task's attachment, or None if it has none.
 
-    /files/{task_id} has long answered 404 for every task, so fall back to the
-    original dataset. It is gated: accept its terms once and set HF_TOKEN.
+    The copy has a neutral name. The original name is the task's ID, and an agent
+    that searches the web for it finds published solutions.
     """
     name = os.path.basename(task.get("file_name") or "")
     if not name:
         return None
+    FILES_DIR.mkdir(parents=True, exist_ok=True)
+    path = FILES_DIR / f"attachment{Path(name).suffix}"
     try:
         r = requests.get(f"{API_URL}/files/{task['task_id']}", timeout=30)
         if r.ok and r.content:
-            FILES_DIR.mkdir(parents=True, exist_ok=True)
-            path = FILES_DIR / name
             path.write_bytes(r.content)
             return str(path)
     except requests.RequestException:
         pass
-    return hf_hub_download(
-        repo_id="gaia-benchmark/GAIA",
-        repo_type="dataset",
-        filename=f"2023/validation/{name}",
-        token=os.getenv("HF_TOKEN") or None,
-    )
+    # The address above has been reported broken for months: use the original dataset.
+    # It is gated: accept its terms once and set HF_TOKEN.
+    original = hf_hub_download("gaia-benchmark/GAIA", f"2023/validation/{name}", repo_type="dataset", token=os.getenv("HF_TOKEN"))
+    shutil.copyfile(original, path)
+    return str(path)
 
 
 def submit(username: str, agent_code: str, answers: dict[str, str]) -> dict:

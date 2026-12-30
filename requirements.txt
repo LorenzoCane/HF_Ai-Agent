@@ -1,2 +1,11 @@
 gradio
 requests
+smolagents[openai]==1.26.2
+huggingface_hub
+ddgs
+markdownify
+beautifulsoup4
+lxml
+pandas
+openpyxl
+tabulate
