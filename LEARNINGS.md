@@ -16,6 +16,7 @@ Benchmark answers are left out on purpose, so that this repo does not leak them.
 | 6 | Images, audio and video | Tested: 4 of 5 look right, chess does not |
 | 7 | App: separate run and submit, saved answers, owner only | Tested: 19 out of 20 |
 | 8 | Deploy to the Space | Done |
+| 9 | Tracing with Langfuse | Tested |
 
 ## Step 1: a real agent, no tools
 
@@ -430,3 +431,33 @@ submitted them. The course asks for 30%.
 - Eight of the questions had never been tried before this run, so the tools work beyond the
   questions I used to build them.
 - It is one run. Some questions had failed in earlier tests, so another run could score lower.
+
+## Step 9: tracing with Langfuse
+
+**Idea.** I had been debugging by reading long terminal outputs. A trace shows the same run as
+a tree: each step, model request and tool call, with its duration and tokens.
+
+**Built.** `tracing.py`, which groups everything the agent does for one question, and adds two
+scores: the number of steps, and whether the agent finished before its limit.
+
+**Design choices**
+
+- Tracing is optional. Without the Langfuse keys, the agent works as before.
+- A problem with Langfuse must never stop the agent. In a first version, asking for the link of
+  the trace crashed the run when the server could not be reached, and the answer was lost.
+- No API key was found in the traces during the tests.
+- Traces show questions and answers, so I only share one made with a question of my own.
+
+**Result.** For my own test question, the agent gave the right answer in 7 steps, 42 seconds and
+about 44,000 tokens.
+
+- All tools first appeared as `SimpleTool`. They now have their real names, because a trace is
+  only useful if it can be read.
+- The model takes most of the time: about 36 of the 42 seconds. The tools take 6.
+- The saved copy of Wikipedia pages (step 4) is visible: three of the five calls took about a
+  millisecond, because the page was already there.
+- Requests get more expensive along the way: the last one cost 3.4 times as much as the first.
+  Each step resends the whole history, which I had noticed in step 1 and can now see.
+- Check the totals. The top of the trace shows 88,000 tokens, twice the real number, because the
+  tokens are recorded on each request and again on the whole run. The cost is counted once.
+- That cost is an estimate from list prices. On the free tier, I paid nothing.

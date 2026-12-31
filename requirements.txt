@@ -12,3 +12,5 @@ tabulate
 faster-whisper
 youtube-transcript-api==1.2.6
 av<19
+langfuse==5.4.0
+openinference-instrumentation-smolagents==0.1.57

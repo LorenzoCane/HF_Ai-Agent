@@ -2,11 +2,13 @@
 
 import os
 import re
-import time 
-from openai import APIConnectionError, InternalServerError
-from smolagents import ChatMessage, CodeAgent, MessageRole, OpenAIModel
-from tools import visit_webpage, web_search, wikipedia_page, read_file, run_python_file, look_at_image, transcribe_audio, watch_youtube, youtube_captions
+import time
 
+from openai import APIConnectionError, InternalServerError
+from smolagents import ChatMessage, CodeAgent, MessageRole, OpenAIModel, ActionStep
+
+from tools import visit_webpage, web_search, wikipedia_page, read_file, run_python_file, look_at_image, transcribe_audio, watch_youtube, youtube_captions
+from tracing import trace_question
 
 MAX_STEPS = 12
 
@@ -105,9 +107,14 @@ class GaiaAgent:
         agent.prompt_templates["final_answer"]["post_messages"] += (
             "\n" + INSTRUCTIONS + "\nYou cannot run code anymore. Reply with the answer only, as plain text."
         )
-        answer = agent.run(question)
-        for _ in range(2):  # code is never an answer: ask again
-            if "```" not in str(answer):
-                break
-            answer = agent.provide_final_answer(question).content
-        return clean_answer(answer)
+        
+        with trace_question(question, self.model.model_id) as save:
+            answer = agent.run(question)
+            steps = sum(isinstance(step, ActionStep) for step in agent.memory.steps)
+            for _ in range(2):  # code is never an answer: ask again
+                if "```" not in str(answer):
+                    break
+                answer = agent.provide_final_answer(question).content
+            answer = clean_answer(answer)
+            save(answer, min(steps, MAX_STEPS), steps <= MAX_STEPS)
+        return answer
