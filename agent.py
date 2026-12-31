@@ -84,8 +84,6 @@ class GaiaAgent:
             api_base="https://generativelanguage.googleapis.com/v1beta/openai/",
             api_key=os.environ["GEMINI_API_KEY"],
             requests_per_minute=10,
-            # This model hardly thinks by default ("minimal"), which is too little for an agent.
-            #reasoning_effort=os.getenv("REASONING", "medium"),
         )
 
     def __call__(self, question: str, file_path: str | None = None) -> str:

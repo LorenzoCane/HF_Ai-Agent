@@ -7,7 +7,6 @@ ddgs
 markdownify
 beautifulsoup4
 lxml
-pandas
 openpyxl
 tabulate
 faster-whisper

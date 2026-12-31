@@ -15,7 +15,7 @@ Benchmark answers are left out on purpose, so that this repo does not leak them.
 | 5 | Attachments: Excel and Python files | Correct, but the Excel question is not fully stable |
 | 6 | Images, audio and video | Tested: 4 of 5 look right, chess does not |
 | 7 | App: separate run and submit, saved answers, owner only | Tested: 19 out of 20 |
-| 8 | Deploy to the Space | To do |
+| 8 | Deploy to the Space | Done |
 
 ## Step 1: a real agent, no tools
 

@@ -20,7 +20,8 @@ video, combine what it finds, and give one exact answer.
 
 I built this one step at a time from an almost empty template, testing each idea before adding the
 next. The goal was to understand why an agent fails, not only to get a score. Every step, failures
-included, is in **[LEARNINGS.md](../LEARNINGS.md)**. I asked *Claude* to take care of that note, they are not ment to be a take-home message, just some notes
+included, is in **[LEARNINGS.md](../LEARNINGS.md)**. These notes were written with Claude's help while I was testing. They are a work log, not polished conclusions.
+
 
 ## Result
 
