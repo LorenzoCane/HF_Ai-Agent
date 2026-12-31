@@ -127,7 +127,7 @@ python app.py         # the full interface
 
 ## Links
 
-- 🤗 [My Space](https://huggingface.co/spaces/LorenzoCane/AI_Agent_Course_Final_Assignment)
+- [**🤗 Code on the Space**](https://huggingface.co/spaces/LorenzoCane/AI_Agent_Course_Final_Assignment/tree/main) &nbsp;·&nbsp;
 - 🎓 [Hugging Face Agents Course](https://huggingface.co/learn/agents-course) and its [student leaderboard](https://huggingface.co/spaces/agents-course/Students_leaderboard)
 - 🏆 [Official GAIA leaderboard](https://huggingface.co/spaces/gaia-benchmark/leaderboard)
 - 📄 [GAIA paper](https://arxiv.org/abs/2311.12983) and [dataset](https://huggingface.co/datasets/gaia-benchmark/GAIA)
