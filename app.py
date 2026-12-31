@@ -10,7 +10,7 @@ import course_api
 from agent import GaiaAgent
 
 # Set by Hugging Face on the Space. The default is used when the app runs on my computer.
-SPACE_ID = os.getenv("SPACE_ID", "LorenzoCane/AI_Agent_Course_Final_Assignment")
+SPACE_ID = os.getenv("SPACE_ID", "LorenzoCane/AI_Agent_Course_Final_Assignment") # TO BE CHANGED!
 OWNER = SPACE_ID.split("/")[0]
 CACHE = Path(os.getenv("ANSWERS_FILE", "/tmp/gaia_answers.json"))
 COLUMNS = ["#", "Question", "File", "Answer", "Status"]
