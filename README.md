@@ -5,6 +5,7 @@ colorFrom: indigo
 colorTo: indigo
 sdk: gradio
 sdk_version: 5.25.2
+python_version: "3.12"
 app_file: app.py
 pinned: false
 hf_oauth: true
