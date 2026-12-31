@@ -62,10 +62,32 @@ sees the result, and repeats until it can answer.
 app.py          Interface: run, check, submit
 agent.py        Model, prompt and answer clean-up
 tools.py        The tools
+tracing.py      Optional tracing with Langfuse
 course_api.py   Questions, attachments and submission
 try_one.py      Run one question from the terminal
 LEARNINGS.md    What happened at each step
 ```
+
+## Watching the agent think
+
+With [Langfuse](https://langfuse.com) keys, every question becomes a trace: each step, model request
+and tool call, with its duration and tokens. Two scores make weak runs easy to find: the number of
+steps, and whether the agent finished before its limit. Without keys, tracing is off.
+
+<img width="1276" height="787" alt="Screenshot from 2026-12-31 15-31-34" src="https://github.com/user-attachments/assets/841a2791-75a8-4b6d-b5a5-c81c296d3eea" />
+<img width="1276" height="787" alt="Screenshot from 2026-12-31 15-31-21" src="https://github.com/user-attachments/assets/01c25a4c-0c4f-4765-805e-72789977b928" />
+<img width="1276" height="787" alt="Screenshot from 2026-12-31 15-31-12" src="https://github.com/user-attachments/assets/15dad76b-0914-4d52-8566-695b3d75701a" />
+<img width="402" height="744" alt="Screenshot from 2026-12-31 15-30-46" src="https://github.com/user-attachments/assets/ff247bbb-d713-4077-90cb-d2d11d6bd10a" />
+<img width="1687" height="786" alt="Screenshot from 2026-12-31 15-30-33" src="https://github.com/user-attachments/assets/4adbba3d-cef7-4a7b-af87-64ec0475355c" />
+
+
+*"How many years passed between the opening of the Eiffel Tower and the opening of the Louvre
+Pyramid?" Answered correctly in 7 steps, 42 seconds and about 44,000 tokens.*
+
+- **The model is the slow part:** about 36 of the 42 seconds. The tools take 6.
+- **Saving pages pays off:** three of the five Wikipedia calls took about a millisecond.
+- **Long runs cost more and more:** the last request cost 3.4 times as much as the first, because the
+  agent sends its whole history again at every step.
 
 ## What I learned
 
