@@ -1,4 +1,6 @@
 # tools.py
+import base64
+import mimetypes
 import os
 import re
 import subprocess
@@ -7,6 +9,7 @@ import tempfile
 import time
 from datetime import date
 from functools import lru_cache
+from youtube_transcript_api import YouTubeTranscriptApi
 
 import pandas as pd
 import requests
@@ -174,6 +177,8 @@ def read_file(path: str) -> str:
     Args:
         path: Local path of the file.
     """
+    if (mimetypes.guess_type(path)[0] or "").startswith(("audio/", "image/", "video/")):
+        return "ERROR: this is not a text file. Use transcribe_audio or look_at_image."
     try:
         if path.lower().endswith((".xlsx", ".xls")):
             sheets = pd.read_excel(path, sheet_name=None)
@@ -198,3 +203,105 @@ def run_python_file(path: str) -> str:
     except subprocess.TimeoutExpired:
         return "ERROR: the script did not finish in 2 minutes."
     return f"Printed:\n{p.stdout[-5000:]}\nErrors:\n{p.stderr[-2000:]}"
+
+
+# Models for images, audio and video. The first is stronger but has a small free daily
+# quota, so the second takes over when it refuses.
+MEDIA_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent"
+
+
+def ask_gemini(media: dict, question: str) -> str:
+    """Send one image, sound or video with a question, and return the text of the answer."""
+    error = ""
+    for wait in (20, 40, 0):
+        for model in MEDIA_MODELS:
+            r = requests.post(
+                GEMINI_URL.format(model),
+                headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+                json={"contents": [{"parts": [media, {"text": question}]}]},
+                timeout=300,
+            )
+            if r.ok:
+                parts = (r.json().get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+                text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+                if text:
+                    print(f"[media answered by {model}]")
+                    return text
+                error = "empty answer"
+            else:
+                error = f"{r.status_code} {r.text[:300]}"
+                if r.status_code not in (404, 429, 500, 503):
+                    raise RuntimeError(error)
+        time.sleep(wait)
+    raise RuntimeError(error)
+
+
+def local_file(path: str, default_type: str) -> dict:
+    """Prepare a local file for ask_gemini."""
+    kind = mimetypes.guess_type(path)[0] or default_type
+    with open(path, "rb") as f:
+        return {"inline_data": {"mime_type": kind, "data": base64.b64encode(f.read()).decode()}}
+
+
+@tool
+def look_at_image(path: str, question: str) -> str:
+    """Ask a question about a local image.
+
+    Args:
+        path: Local path of the image.
+        question: What to find out, with all the details that matter.
+    """
+    try:
+        return ask_gemini(local_file(path, "image/png"), question)
+    except Exception as e:
+        return f"ERROR: {type(e).__name__}: {e}"
+
+
+@lru_cache(maxsize=1)
+def whisper():
+    """Load the speech model once. The first use downloads it."""
+    from faster_whisper import WhisperModel
+    return WhisperModel("small", device="cpu", compute_type="int8")
+
+
+@tool
+def transcribe_audio(path: str) -> str:
+    """Write down everything that is said in a local audio file.
+
+    Args:
+        path: Local path of the audio file.
+    """
+    try:
+        segments, _ = whisper().transcribe(path)
+        return " ".join(s.text.strip() for s in segments)
+    except Exception as e:
+        return f"ERROR: {type(e).__name__}: {e}"
+
+
+@tool
+def watch_youtube(url: str, question: str) -> str:
+    """Ask a question about a YouTube video. Both the picture and the sound are analysed.
+
+    Args:
+        url: Address of the YouTube video.
+        question: What to find out, with all the details that matter.
+    """
+    try:
+        return ask_gemini({"file_data": {"file_uri": url}}, question)
+    except Exception as e:
+        return f"ERROR: {type(e).__name__}: {e}. Search the web for information about this video instead."
+
+@tool
+def youtube_captions(url: str) -> str:
+    """Read what is said in a YouTube video, with times in seconds. Use it first for questions about speech.
+
+    Args:
+        url: Address of the YouTube video.
+    """
+    try:
+        video_id = re.search(r"(?:v=|youtu\.be/|shorts/)([\w-]{11})", url).group(1)
+        lines = YouTubeTranscriptApi().fetch(video_id, languages=["en", "en-US", "en-GB"])
+        return "\n".join(f"[{line.start:.0f}s] {line.text}" for line in lines)[:PAGE_SIZE]
+    except Exception as e:
+        return f"ERROR: {type(e).__name__}: no captions available. Try watch_youtube instead."

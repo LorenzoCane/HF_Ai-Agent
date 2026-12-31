@@ -2,9 +2,10 @@
 
 import os
 import re
+import time 
 from openai import APIConnectionError, InternalServerError
 from smolagents import ChatMessage, CodeAgent, MessageRole, OpenAIModel
-from tools import visit_webpage, web_search, wikipedia_page, read_file, run_python_file
+from tools import visit_webpage, web_search, wikipedia_page, read_file, run_python_file, look_at_image, transcribe_audio, watch_youtube, youtube_captions
 
 
 MAX_STEPS = 12
@@ -66,7 +67,7 @@ class RepairedModel(OpenAIModel):
             # The same request often gets the same empty reply, so change it a little.
             choices = getattr(message.raw, "choices", None)
             print(f"[empty reply, reason: {choices[0].finish_reason if choices else 'unknown'}]")
-            nudge = "Your reply was empty. Write your thought as plain text, then one ```python code block."
+            nudge = "Your reply was empty. Do not make a function call. Write your thought as plain text, then one ```python code block."
             messages = list(messages) + [ChatMessage(role=MessageRole.USER, content=[{"type": "text", "text": nudge}])]
             message = self.ask(messages, *args, **kwargs)
         # Keep only the first code block, so the agent sees its result before going on.
@@ -84,7 +85,7 @@ class GaiaAgent:
             api_key=os.environ["GEMINI_API_KEY"],
             requests_per_minute=10,
             # This model hardly thinks by default ("minimal"), which is too little for an agent.
-            reasoning_effort=os.getenv("REASONING", "medium"),
+            #reasoning_effort=os.getenv("REASONING", "medium"),
         )
 
     def __call__(self, question: str, file_path: str | None = None) -> str:
@@ -92,9 +93,11 @@ class GaiaAgent:
             question += f"\n\nThe attached file is saved at: {file_path}"
         # A new agent for each question, so that nothing carries over.
         agent = CodeAgent(
-            tools=[web_search, visit_webpage, wikipedia_page, read_file, run_python_file],
+            tools=[ web_search, visit_webpage, wikipedia_page, read_file, run_python_file,
+                look_at_image, transcribe_audio, watch_youtube,youtube_captions],
             model=self.model,
             max_steps=MAX_STEPS,
+            executor_kwargs={"timeout_seconds": 600},
             step_callbacks=[warn_when_late],
             instructions=INSTRUCTIONS,
             additional_authorized_imports=["pandas", "openpyxl"],

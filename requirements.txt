@@ -9,3 +9,6 @@ lxml
 pandas
 openpyxl
 tabulate
+faster-whisper
+youtube-transcript-api==1.2.6
+av<19
